@@ -18,7 +18,9 @@ from export import ROOT, export_country, write_json
 from filters import drop_static
 from harmonize import CLIM_END, END, START, detection_days, fit, monthly_counts, series
 from load import COUNTRIES, load
-from regions import assign, region_areas, region_table
+import shapely
+
+from regions import WEB_PRECISION, WEB_TOLERANCE, assign, region_areas, region_table
 from validate import raw_start_month, validate, validation_start_month
 
 OUTAGE_MIN_DAYS = 3
@@ -76,10 +78,10 @@ def build_region(rid: str, name: str, level: str, parent: str | None, m: pd.Data
 
 
 BOUNDARY_SOURCE = {
-    "GR": {"name": "GISCO NUTS 2024 (Eurostat), level 2; 1:1M for assignment, 1:20M for the map",
+    "GR": {"name": "GISCO NUTS 2024 (Eurostat), level 2, 1:1M; map polygons coverage-simplified to 0.002 deg",
            "url": "https://gisco-services.ec.europa.eu/distribution/v2/nuts/",
            "terms_url": "https://ec.europa.eu/eurostat/web/gisco/geodata/administrative-units"},
-    "AR": {"name": "IGN Argentina, layer ign:provincia (WFS), clipped at 56 S",
+    "AR": {"name": "IGN Argentina, layer ign:provincia (WFS), clipped at 56 S; map polygons coverage-simplified to 0.005 deg",
            "url": "https://wms.ign.gob.ar/geoserver/ign/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=ign%3Aprovincia",
            "terms_url": "https://www.ign.gob.ar/NuestrasActividades/InformacionGeoespacial/CapasSIG"},
 }
@@ -178,7 +180,11 @@ def main() -> None:
                      "region and national; harm_lo/harm_hi from LOYO obs/pred 10th-90th percentile by season."}
     dest = export_country(c, COUNTRIES[c], out, meta)
     gj = web_polys[["id", "name", "geometry"]].copy()
-    gj["geometry"] = gj.geometry.set_precision(0.001)
+    gj["geometry"] = gj.geometry.set_precision(WEB_PRECISION[c])
+    n_fine = int(shapely.get_num_coordinates(polys.geometry.values).sum())
+    n_web = int(shapely.get_num_coordinates(gj.geometry.values).sum())
+    print(f"map polygons: coverage simplification {WEB_TOLERANCE[c]} deg, grid {WEB_PRECISION[c]} deg, "
+          f"vertices {n_fine} -> {n_web}")
     (dest / "regions.geojson").write_text(gj.to_json(drop_id=True))
     write_json(dest / "validation.json", {
         "country": c, "static_filter": {"rows_in": len(det), "rows_out": len(kept),

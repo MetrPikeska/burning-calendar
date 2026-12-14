@@ -331,6 +331,24 @@ a.btn { text-decoration: none; height: var(--control-h); box-sizing: border-box;
 .map-legend-rel { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--muted); }
 .map-legend-rel i { width: 12px; height: 10px; border-radius: 2px; }
 
+/* Desktop: the legend (200px + 10px margins) owns the bottom-left corner; credits wrap beside it. */
+@media (min-width: 901px) {
+  #map .maplibregl-ctrl-bottom-right { max-width: calc(100% - 230px); }
+}
+
+/* MapLibre scale bar, in the legend's type and colours. */
+#map .maplibregl-ctrl-scale {
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  background: rgb(255 255 255 / 0.92);
+  border: 1.5px solid var(--muted);
+  border-top: none;
+  padding: 0 5px;
+}
+
 /* ---------- "Use with AI" dialog ---------- */
 
 #country { margin-left: auto; }

@@ -1,8 +1,8 @@
 """Region polygons for the MCP tool find_region_at (burncal-x9p).
 
-The web map uses generalized polygons (GISCO NUTS 1:20M for Greece, IGN simplified to
-0.02 deg for Argentina), but regions.assign() puts detections into the 1:1M NUTS
-polygons and the IGN polygons simplified to 0.001 deg (regions.region_table). This
+The web map draws coarser polygons (regions.WEB_TOLERANCE: 0.002 deg for Greece, 0.005 deg
+for Argentina), but regions.assign() puts detections into the 1:1M NUTS polygons and the
+IGN polygons simplified to 0.001 deg (regions.region_table). This
 script writes the assignment polygons, simplified to TOLERANCE with shared borders kept
 (coverage simplification), to web/public/data/v1/{gr,ar}/regions_mcp.geojson. Only
 web/api/mcp.ts reads them; vercel.json already bundles public/data/** into the function.

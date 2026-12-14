@@ -1,6 +1,6 @@
 ---
 title: Data contract (pipeline to web)
-updated: 2026-11-15
+updated: 2026-12-14
 verified_by: uv run python pipeline/build.py --country GR, then read web/public/data/v1/gr/; uv run pytest tests/test_export.py
 sources: [decisions.md, harmonization.md, calendar-and-anomalies.md, ../../pipeline/build.py, ../../pipeline/export.py]
 ---
@@ -13,7 +13,7 @@ The Python pipeline writes static files under `web/public/data/v1/{gr,ar}/` and 
 |---|---|
 | `index.json` | One per country. Header plus a list of regions with summary metrics and `mode`. Enough to draw the map. |
 | `regions/{id}.json` | Monthly series, per-season-year metrics and fitted factors for one region, loaded on click. |
-| `regions.geojson` | Region geometry for the map, GeoJSON FeatureCollection (EPSG:4326, coordinates rounded to 0.001°), properties `id` and `name`. `id` equals the region key in `index.json`: NUTS code for Greece, IGN `in1` for Argentina. Greece: GISCO NUTS 2024 1:20M, 15 kB. |
+| `regions.geojson` | Region geometry for the map, GeoJSON FeatureCollection (EPSG:4326), properties `id` and `name`. `id` equals the region key in `index.json`: NUTS code for Greece, IGN `in1` for Argentina. Since 14 Dec 2026 (`regions.WEB_TOLERANCE`, `WEB_PRECISION`): Greece GISCO NUTS 2024 1:1M coverage-simplified to 0.002°, coordinates on a 0.0005° grid, 12,882 vertices, 247 kB; Argentina the raw IGN layer coverage-simplified to 0.005°, 0.001° grid, 25,819 vertices, 517 kB. Shared borders stay shared (Argentina overlaps 0.1 km², was 588 km²). Before: Greece 1:20M, 738 vertices, 15 kB; Argentina per-polygon `simplify(0.02)`, 7,497 vertices. |
 | `regions_mcp.geojson` | Polygons for the MCP tool `find_region_at` only, written by `uv run python pipeline/mcp_geometry.py`: the assignment polygons of `regions.region_table` (Greece NUTS 2024 1:1M, Argentina IGN simplified to 0.001°), coverage-simplified to 0.001° with shared borders kept, coordinates rounded to 0.0001°. Same properties as `regions.geojson`. Greece 0.27 MB, Argentina 1.2 MB. Not rebuilt by `build.py`; rerun the script when boundaries change. |
 | `regions/{id}.csv` | The `months` records of `regions/{id}.json` as CSV with leading `region_id` and `mode` columns; empty cell = null, booleans `true`/`false`. |
 | `detections/{id}.csv` | Greece only. Individual FIRMS detections behind the counts, written by `uv run python pipeline/hotspots.py --country GR` (same type and static filters and region assignment as `build.py`). Columns `region_id`, `sensor` (`modis`, `viirs`), `satellite` (`Terra`, `Aqua`, `N`), `acq_date`, `acq_time` (UTC `HHMM`), `daynight`, `latitude`, `longitude`, `frp` (MW), `confidence` (MODIS 0-100, VIIRS `l`/`n`/`h`), `version`, `provisional` (`true` for NRT rows). Rows per month and sensor equal `modis` and `viirs` of `regions/{id}.json` (tested). `GR.csv` also holds the 240 detections outside every NUTS2 polygon, as the national counts do. 124,694 rows (to Oct 2026), 16.1 MB for all 14 files. Argentina (4.48 M rows, ~270 MB) is not hosted. Since 15 Nov the web reads the NUTS2 files for a custom area (`web/src/aoi/`): only the regions whose bbox meets the area, never `GR.csv`. |

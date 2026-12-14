@@ -1,6 +1,6 @@
 // Region map: OpenFreeMap positron basemap, local Natural Earth fallback when offline
 // or with ?basemap=local. Regions from regions.geojson joined with index.json.
-import { Map as MlMap, Marker, NavigationControl, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
+import { Map as MlMap, Marker, NavigationControl, ScaleControl, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 // MapLibre 6 resolves its worker next to import.meta.url, which a bundle breaks; hand Vite the file.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
@@ -24,6 +24,11 @@ function legendHtml(harmMax: number, hasRelative: boolean): string {
     <div class="map-legend-ticks"><span>0</span><span>${si(harmMax / 4)}</span><span>${si(harmMax)}</span></div>
     ${hasRelative ? `<div class="map-legend-rel"><i style="background:${NO_SCALE_GREY}"></i>Not harmonized</div>` : ""}`;
 }
+
+/** Thematic data and boundary sources, with the generalisation of the map polygons (pipeline/regions.py WEB_TOLERANCE). */
+const DATA_CREDIT =
+  '<a href="https://firms.modaps.eosdis.nasa.gov/" target="_blank" rel="noopener">NASA FIRMS</a> · ' +
+  "GISCO NUTS 2024, IGN, simplified 0.002°/0.005°";
 
 const ONLINE_STYLE = "https://tiles.openfreemap.org/styles/positron";
 const STYLE_TIMEOUT_MS = 3000;
@@ -97,11 +102,20 @@ export async function createRegionMap(
     style,
     center: [22, 39],
     zoom: 5,
-    attributionControl: { compact: true },
+    attributionControl: { compact: true, customAttribution: DATA_CREDIT },
+    // North stays up, so the map needs no north arrow (north-oriented map of a known country).
+    dragRotate: false,
+    touchPitch: false,
     // Touch screens: one finger scrolls the page, two fingers move the map (no swipe ambiguity).
     cooperativeGestures: matchMedia("(pointer: coarse)").matches,
   });
+  map.touchZoomRotate.disableRotation();
+  map.keyboard.disableRotation();
   map.addControl(new NavigationControl({ showCompass: false }), "top-right");
+  // Scale bar, valid at the map centre latitude. Desktop: bottom right, the legend owns the bottom-left
+  // corner. Phone: bottom left, the legend is a strip under the map and the right edge holds the controls.
+  const phoneLayout = matchMedia("(max-width: 900px)").matches;
+  map.addControl(new ScaleControl({ maxWidth: phoneLayout ? 90 : 110, unit: "metric" }), phoneLayout ? "bottom-left" : "bottom-right");
   await new Promise<void>((resolve) => map.once("load", () => resolve()));
   // On a phone the compact attribution starts expanded and covers the map; keep it behind its (i) button.
   if (matchMedia("(max-width: 900px)").matches) {
